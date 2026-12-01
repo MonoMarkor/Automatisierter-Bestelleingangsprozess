@@ -1,0 +1,23 @@
+create table bestellungen (
+  id uuid primary key default gen_random_uuid(),
+  kundenname text,
+  artikelnummer text,
+  menge integer,
+  lieferdatum date,
+  adresse text,
+  status text not null default 'neu'
+    check (status in ('neu', 'in_pruefung', 'fehlerhaft', 'uebermittelt')),
+  fehlergrund text,
+  erstellt_am timestamptz not null default now()
+);
+
+alter table bestellungen enable row level security;
+
+create policy "angemeldete Nutzer duerfen lesen"
+  on bestellungen for select to authenticated using (true);
+
+create policy "angemeldete Nutzer duerfen einfuegen"
+  on bestellungen for insert to authenticated with check (true);
+
+create policy "angemeldete Nutzer duerfen aendern"
+  on bestellungen for update to authenticated using (true);
