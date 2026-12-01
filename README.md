@@ -16,21 +16,29 @@ geprüft, gespeichert und in einem Dashboard mit Status und Kennzahlen angezeigt
 | ERP-Übergabe | API-Aufruf mit Wiederholung bei Fehlern | Nur Statuswechsel auf `uebermittelt` |
 | Dashboard und Login | SvelteKit mit MS Entra ID | SvelteKit mit Supabase Auth |
 
-**Status-Modell:** `neu` → `in_pruefung` → `uebermittelt` oder `fehlerhaft`
+**Status-Modell:** `neu` → `uebermittelt` oder `fehlerhaft`
 
 ## Lokal starten
 
 Voraussetzung: Docker. Node muss nicht installiert sein.
 
-1. `.env.example` nach `.env` kopieren und ausfüllen:
-   - `PUBLIC_SUPABASE_URL`
-   - `PUBLIC_SUPABASE_ANON_KEY`
-2. Tabelle `bestellungen` in Supabase anlegen (SQL siehe `db/schema.sql`).
-3. Nutzer in Supabase unter Authentication → Users anlegen.
-4. Starten: `docker compose up`
-5. Öffnen: http://localhost:5173
+1. Supabase-Projekt anlegen und im SQL Editor den Inhalt von `db/schema.sql` ausführen.
+2. Unter Authentication → Users einen Nutzer anlegen ("Auto Confirm User" aktivieren).
+3. `.env.example` nach `.env` kopieren und ausfüllen
+   (`PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` aus Project Settings → API).
+4. Starten: `docker compose up` (beim ersten Start dauert die Installation etwa eine Minute)
+5. Öffnen: http://localhost:5173, mit dem angelegten Nutzer anmelden
 
 Stoppen: `docker compose down`
+
+## Bekannte Einschränkungen
+
+- Keine echte PDF- oder E-Mail-Verarbeitung, die Extraktion ist simuliert (ca. 25 % der Bestellungen haben absichtlich ein fehlendes Feld).
+- ERP-Übergabe wird nur durch einen Statuswechsel simuliert.
+- Fehlerhafte Bestellungen können im Dashboard noch nicht korrigiert werden, und es gibt keine Benachrichtigung.
+- Alle angemeldeten Nutzer haben dieselben Rechte, Rollen sind nicht umgesetzt.
+- Keine automatisierten Tests, keine Duplikaterkennung.
+- Das Dashboard aktualisiert sich nach Klick auf den Button, nicht live.
 
 ## Annahmen und Entscheidungen
 
@@ -40,6 +48,15 @@ Stoppen: `docker compose down`
 - **Keine PDF-Verarbeitung:** Die Extraktion ist simuliert, damit der Fokus auf dem Datenfluss liegt.
 - **Docker für die Entwicklung:** Jeder bekommt dieselbe Node-Version ohne lokale Installation.
 - Fragen an den Kunden und getroffene Annahmen: siehe `fragenkatalog.md`.
+
+## Technisches Konzept (echte Umsetzung)
+
+- **Logic App / Power Automate:** liest das Postfach und startet den Prozess ohne eigenen Code.
+- **Azure Functions:** Verarbeitung pro Bestellung, skaliert bei 50 bis 100 Bestellungen pro Tag kostengünstig.
+- **Microsoft Foundry / Document Intelligence:** Extraktion aus PDFs und E-Mail-Texten.
+- **Datenbank (Supabase oder Azure SQL):** Status und Historie jeder Bestellung nachvollziehbar speichern.
+- **SvelteKit:** Dashboard und API in einem Projekt, wenig Overhead für einen kleinen Anwendungsfall.
+- **Entra ID:** Single Sign-on, das beim Kunden voraussichtlich schon vorhanden ist.
 
 ## Ausblick
 
@@ -57,10 +74,3 @@ Stoppen: `docker compose down`
 
 **Authentifizierung:** Statt Supabase Auth würde Microsoft Entra ID per OpenID Connect genutzt,
 Rollen (Ansehen, Korrigieren, Admin) über Entra-Gruppen.
-
-## Reflexion
-
-TODO: Am Ende ausfüllen
-- Was lief gut?
-- Welche Herausforderungen gab es?
-- Was würde ich in einem echten Kundenprojekt anders machen?
