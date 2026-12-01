@@ -1,0 +1,28 @@
+# Dependencies
+node_modules
+
+# SvelteKit / Vite build output
+.svelte-kit
+build
+.output
+.vercel
+.netlify
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Environment variables (secrets!)
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
